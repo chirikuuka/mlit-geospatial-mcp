@@ -10,6 +10,8 @@ Functions:
 
 import logging
 
+from pydantic import ValidationError
+
 from request_processor.models.api_models import RequestModel
 from request_processor.service.geospatial_service import GeospatialService
 
@@ -26,7 +28,7 @@ async def handle_request(payload: dict) -> dict:
     Returns:
         dict[str, Any]: 処理結果
             - status: "success" または "error"
-            - data: 成功時はAPIレスポンス、失敗時はエラーメッセージ
+            - data: 成功時はAPIレスポンス、失敗時はサニタイズ済みエラーメッセージ
     """
 
     logger.info("handle_request started")
@@ -39,6 +41,9 @@ async def handle_request(payload: dict) -> dict:
 
         return {"status": "success", "data": res}
 
-    except Exception as e:
-        logger.error(f"処理エラー:{e}")
-        return {"status": "error", "data": str(e)}
+    except ValidationError:
+        logger.warning("handle_request validation failed", exc_info=True)
+        return {"status": "error", "data": "Invalid request parameters"}
+    except Exception:
+        logger.exception("handle_request failed unexpectedly")
+        return {"status": "error", "data": "Tool execution failed"}

@@ -136,18 +136,24 @@ TOOL = types.Tool(
                 """.strip(),
     inputSchema={
         "type": "object",
+        "additionalProperties": False,
         "properties": {
             "lat": {
                 "type": "number",
+                "minimum": -90.0,
+                "maximum": 90.0,
                 "description": "検索の中心となる地点の緯度（10進法、小数）。例: 35.681236",
             },
             "lon": {
                 "type": "number",
+                "minimum": -180.0,
+                "maximum": 180.0,
                 "description": "検索の中心となる地点の経度（10進法、小数）。例: 139.767125",
             },
             "target_apis": {
                 "type": "array",
-                "items": {"type": "number"},
+                "maxItems": 30,
+                "items": {"type": "integer", "minimum": 1, "maximum": 30},
                 "description": (
                     "呼び出すAPI番号。(例：[3,4,5])"
                     "未指定または空配列の場合は、全APIを取得します。(例：[])"
@@ -161,10 +167,12 @@ TOOL = types.Tool(
                     "target_apiが1,2,3,9,10,11,12,15,17,18,29のとき有効。"
                 ),
                 "default": 425.0,
+                "minimum": 0.0,
                 "maximum": 425.0,
             },
             "price_classification": {
                 "type": "string",
+                "maxLength": 16,
                 "description": (
                     "target_apiが1のとき有効。"
                     "価格情報区分コード（任意）。\n"
@@ -172,7 +180,9 @@ TOOL = types.Tool(
                 ),
             },
             "year": {
-                "type": "number",
+                "type": "integer",
+                "minimum": 1995,
+                "maximum": 2100,
                 "description": (
                     "対象年（4桁の西暦）。1995〜最新年の範囲で指定可能です。"
                     "未指定の場合は 2024 年として処理します。"
@@ -180,7 +190,9 @@ TOOL = types.Tool(
                 ),
             },
             "quarter": {
-                "type": "number",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4,
                 "description": (
                     "target_apiが1のとき有効。"
                     "取引時期（四半期）。（任意）\n"
@@ -189,6 +201,7 @@ TOOL = types.Tool(
             },
             "land_price_classification": {
                 "type": "string",
+                "maxLength": 8,
                 "description": (
                     "target_apiが3のとき有効。"
                     "地価情報区分コード。（任意）\n"
@@ -200,6 +213,8 @@ TOOL = types.Tool(
             },
             "language": {
                 "type": "string",
+                "maxLength": 8,
+                "enum": ["ja", "en"],
                 "description": (
                     "target_apiが1のとき有効。"
                     "出力結果の言語。（任意）\n"
@@ -210,6 +225,7 @@ TOOL = types.Tool(
             },
             "division": {
                 "type": "string",
+                "maxLength": 64,
                 "description": (
                     "target_apiが2のとき有効。"
                     "用途区分（任意）。カンマ区切り指定可。\n"
@@ -220,7 +236,8 @@ TOOL = types.Tool(
             },
             "use_category_code": {
                 "type": "array",
-                "items": {"type": "string"},
+                "maxItems": 50,
+                "items": {"type": "string", "maxLength": 32},
                 "description": (
                     "target_apiが3のとき有効。"
                     "用途区分コード（任意）。カンマ区切り指定可。\n"
@@ -231,7 +248,8 @@ TOOL = types.Tool(
             },
             "administrative_area_code": {
                 "type": "array",
-                "items": {"type": "string"},
+                "maxItems": 50,
+                "items": {"type": "string", "maxLength": 32},
                 "description": (
                     "target_apiが7,8,12,16,17,21,22,30のとき有効。"
                     "行政区域コード（任意）。カンマ区切り指定可。"
@@ -240,7 +258,8 @@ TOOL = types.Tool(
             },
             "welfare_facility_class_code": {
                 "type": "array",
-                "items": {"type": "string"},
+                "maxItems": 50,
+                "items": {"type": "string", "maxLength": 32},
                 "description": (
                     "target_apiが12のとき有効。"
                     "福祉施設大分類コード（任意）。カンマ区切り指定可。\n"
@@ -251,7 +270,8 @@ TOOL = types.Tool(
             },
             "welfare_facility_middle_class_code": {
                 "type": "array",
-                "items": {"type": "string"},
+                "maxItems": 50,
+                "items": {"type": "string", "maxLength": 32},
                 "description": (
                     "target_apiが12のとき有効。"
                     "福祉施設中分類コード（任意）。カンマ区切り指定可。"
@@ -260,7 +280,8 @@ TOOL = types.Tool(
             },
             "welfare_facility_minor_class_code": {
                 "type": "array",
-                "items": {"type": "string"},
+                "maxItems": 50,
+                "items": {"type": "string", "maxLength": 32},
                 "description": (
                     "target_apiが12のとき有効。"
                     "福祉施設小分類コード（任意）。カンマ区切り指定可。"
@@ -269,7 +290,8 @@ TOOL = types.Tool(
             },
             "prefecture_code": {
                 "type": "array",
-                "items": {"type": "string"},
+                "maxItems": 50,
+                "items": {"type": "string", "maxLength": 32},
                 "description": (
                     "target_apiが19, 21, 22のとき有効。"
                     "都道府県コード（任意）。カンマ区切り指定可。"
@@ -278,7 +300,8 @@ TOOL = types.Tool(
             },
             "district_code": {
                 "type": "array",
-                "items": {"type": "string"},
+                "maxItems": 50,
+                "items": {"type": "string", "maxLength": 32},
                 "description": (
                     "target_apiが19のとき有効。"
                     "地区コード（任意）。カンマ区切り指定可。"
@@ -296,6 +319,7 @@ TOOL = types.Tool(
             },
             "output_dir": {
                 "type": "string",
+                "maxLength": 512,
                 "description": "保存先ディレクトリ。（任意）。",
             },
         },

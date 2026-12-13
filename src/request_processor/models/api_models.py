@@ -1,13 +1,44 @@
+import math
+import re
 from datetime import datetime
+from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
 
 from pydantic import BaseModel, field_validator, model_validator
+
+
+def _coerce_strict_int(value: object, name: str, min_val: int, max_val: int) -> int:
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be an integer, not bool")
+    if isinstance(value, int):
+        parsed = value
+    elif isinstance(value, float) and math.isfinite(value) and value.is_integer():
+        parsed = int(value)
+    else:
+        raise ValueError(f"{name} must be an integer between {min_val} and {max_val}")
+    if parsed < min_val or parsed > max_val:
+        raise ValueError(f"{name} must be between {min_val} and {max_val}")
+    return parsed
 
 
 # リクエストモデル
 class coodinatesItem(BaseModel):
     lat: float
     lon: float
+
+    @field_validator("lat")
+    @classmethod
+    def validate_lat(cls, v: float) -> float:
+        if not math.isfinite(v) or v < -90.0 or v > 90.0:
+            raise ValueError("lat must be a finite number between -90 and 90")
+        return v
+
+    @field_validator("lon")
+    @classmethod
+    def validate_lon(cls, v: float) -> float:
+        if not math.isfinite(v) or v < -180.0 or v > 180.0:
+            raise ValueError("lon must be a finite number between -180 and 180")
+        return v
 
 
 class RequestModel(BaseModel):
@@ -85,9 +116,40 @@ class RequestModel(BaseModel):
                 29,
                 30,
             ]
-        return v
+        if not isinstance(v, list) or len(v) > 30:
+            raise ValueError("target_apis must be a list of at most 30 integer API IDs (1-30)")
+        return [_coerce_strict_int(item, "target_apis item", 1, 30) for item in v]
+
+    @field_validator("year", mode="before")
+    @classmethod
+    def validate_year(cls, v):
+        if v is None:
+            return v
+        return _coerce_strict_int(v, "year", 1995, 2100)
+
+    @field_validator("quarter", mode="before")
+    @classmethod
+    def validate_quarter(cls, v):
+        if v is None:
+            return v
+        return _coerce_strict_int(v, "quarter", 1, 4)
 
     # 必須チェック
+    @field_validator("output_dir")
+    @classmethod
+    def validate_output_dir(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        if "\x00" in v or len(v) > 512 or "://" in v:
+            raise ValueError("Invalid output_dir")
+        stripped = v.strip()
+        if stripped.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:", stripped):
+            raise ValueError("Absolute paths are not allowed in output_dir")
+        normalized_parts = [part for part in stripped.replace("\\", "/").split("/") if part]
+        if ".." in normalized_parts or ".." in Path(stripped).parts:
+            raise ValueError("Path traversal is not allowed in output_dir")
+        return stripped
+
     @field_validator("coordinates")
     @classmethod
     def validate_coordinates(cls, v):
